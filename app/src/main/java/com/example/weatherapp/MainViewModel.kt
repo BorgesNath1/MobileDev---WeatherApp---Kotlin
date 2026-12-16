@@ -123,6 +123,10 @@ class MainViewModel (private val db: FBDatabase, private val service: WeatherSer
             }
         }
     }
+
+    fun update(city: City){
+        db.update(city.toFBCity())
+    }
 }
 
 // FUNÇÃO DEPRECIADA NA ATIVIDADE DA LISTA 6 - PARTE 2 - LISTA DE CIDADES CARREGA DIRETO DO FIREBASE

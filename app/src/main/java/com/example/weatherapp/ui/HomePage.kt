@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +36,14 @@ import java.text.DecimalFormat
 @Composable
 fun HomePage(modifier : Modifier = Modifier,
              viewModel: MainViewModel) {
+    //puxa o nome da cidade carregada no viewModel.city, procura o objeto com este nome e carrega ele na variável para validação do 'monitored' no icon
+    val city = viewModel.cities.find{ it.name == viewModel.city}
+    //verifica se a city é monitored e altera o icon do notifications
+    val icon = if (city?.monitored == true) {
+        Icons.Filled.Notifications
+    } else {
+        Icons.Outlined.Notifications
+    }
     Column(
         modifier = modifier.fillMaxSize()
             .background(Color.LightGray)
@@ -62,11 +74,20 @@ fun HomePage(modifier : Modifier = Modifier,
                     contentDescription = "Imagem"
                 )
                 Column{
-                    Spacer(modifier = modifier.size(12.dp))
-                    Text(
-                        text = viewModel.city ?: "Selecione uma cidade...",
-                        fontSize = 28.sp
-                    )
+                    Row{
+                        Spacer(modifier = modifier.size(12.dp))
+                        Text(
+                            text = viewModel.city ?: "Selecione uma cidade...",
+                            fontSize = 28.sp
+                        )
+                        Icon( imageVector = icon, contentDescription = "Monitorada?",
+                            modifier = Modifier.size(32.dp).clickable {
+                                viewModel.update(city = city!!.copy(monitored = !city.monitored))
+                            }
+                        )
+
+
+                    }
                     viewModel.city?.let { name ->
                         val weather = viewModel.weather(name)
                         Spacer(modifier = modifier.size(12.dp))
