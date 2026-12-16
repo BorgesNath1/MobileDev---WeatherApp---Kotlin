@@ -1,5 +1,6 @@
 package com.example.weatherapp
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,18 +19,21 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.util.Consumer
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.weatherapp.api.WeatherService
 import com.example.weatherapp.db.fb.FBDatabase
+import com.example.weatherapp.monitor.ForecastMonitor
 import com.example.weatherapp.ui.CityDialog
 import com.example.weatherapp.ui.CityDialogViewModel
 import com.example.weatherapp.ui.CityDialogViewModelFactory
@@ -58,7 +62,16 @@ class MainActivity : ComponentActivity() {
             val fbDB = remember { FBDatabase() }
             val weatherService = remember { WeatherService(this) }
             val cityDialogViewModel : CityDialogViewModel = viewModel(factory = CityDialogViewModelFactory(weatherService))
-            val viewModel : MainViewModel = viewModel (factory = MainViewModelFactory(fbDB, weatherService))
+            val monitor = remember { ForecastMonitor(this) }
+            val viewModel : MainViewModel = viewModel (factory = MainViewModelFactory(fbDB, weatherService,monitor))
+            DisposableEffect(Unit) {
+                val listener = Consumer<Intent> { intent ->
+                    viewModel.city = intent.getStringExtra("city")
+                    viewModel.page = Route.Home
+                }
+                addOnNewIntentListener(listener)
+                onDispose { removeOnNewIntentListener(listener) }
+            }
             WeatherAppTheme {
                 if (showDialog) CityDialog(
                     onDismiss = {showDialog = false},
