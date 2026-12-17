@@ -33,7 +33,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.weatherapp.api.WeatherService
 import com.example.weatherapp.db.fb.FBDatabase
+import com.example.weatherapp.db.local.LocalDatabase
 import com.example.weatherapp.monitor.ForecastMonitor
+import com.example.weatherapp.repo.Repository
 import com.example.weatherapp.ui.CityDialog
 import com.example.weatherapp.ui.CityDialogViewModel
 import com.example.weatherapp.ui.CityDialogViewModelFactory
@@ -60,10 +62,18 @@ class MainActivity : ComponentActivity() {
                 contract = ActivityResultContracts.RequestPermission(),
                 onResult = {})
             val fbDB = remember { FBDatabase() }
+            val localDB = remember { LocalDatabase(
+                context = this,
+                databaseName = "localDbRoom${Firebase.auth.currentUser?.uid}"
+            ) }
+            val repo = remember { Repository(
+                fbDB = fbDB,
+                localDB = localDB
+            ) }
             val weatherService = remember { WeatherService(this) }
             val cityDialogViewModel : CityDialogViewModel = viewModel(factory = CityDialogViewModelFactory(weatherService))
             val monitor = remember { ForecastMonitor(this) }
-            val viewModel : MainViewModel = viewModel (factory = MainViewModelFactory(fbDB, weatherService,monitor))
+            val viewModel : MainViewModel = viewModel (factory = MainViewModelFactory(repo, weatherService,monitor))
             DisposableEffect(Unit) {
                 val listener = Consumer<Intent> { intent ->
                     viewModel.city = intent.getStringExtra("city")

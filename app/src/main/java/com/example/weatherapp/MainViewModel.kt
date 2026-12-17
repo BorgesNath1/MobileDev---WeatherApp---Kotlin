@@ -18,10 +18,11 @@ import com.example.weatherapp.model.Forecast
 import com.example.weatherapp.model.User
 import com.example.weatherapp.model.Weather
 import com.example.weatherapp.monitor.ForecastMonitor
+import com.example.weatherapp.repo.Repository
 import com.example.weatherapp.ui.nav.Route
 import com.google.android.gms.maps.model.LatLng
 
-class MainViewModel (private val db: FBDatabase, private val service: WeatherService, private val monitor: ForecastMonitor) : ViewModel(), FBDatabase.Listener {
+class MainViewModel (private val repo: Repository, private val service: WeatherService, private val monitor: ForecastMonitor) : ViewModel(), Repository.Listener {
     private val _cities = mutableStateMapOf<String, City>()
 
     private val _user = mutableStateOf<User?> (null)
@@ -36,7 +37,7 @@ class MainViewModel (private val db: FBDatabase, private val service: WeatherSer
 
 
     init{
-        db.setListener(this)
+        repo.setListener(this)
     }
 
     var city: String?
@@ -58,7 +59,7 @@ class MainViewModel (private val db: FBDatabase, private val service: WeatherSer
         set(tmp) { _page.value = tmp}
 
     fun remove(city: City) {
-        db.remove(city.toFBCity())
+        repo.remove(city)
     }
 
 // FUNÇÃO DEPRECIADA PELA INTRODUÇÃO DA CAMADA DE REQUISIÇÃO DA API DE CLIMA NA PRÁTICA 7
@@ -69,7 +70,7 @@ class MainViewModel (private val db: FBDatabase, private val service: WeatherSer
     fun addCity(name: String){
         service.getLocation(name){ lat, lng ->
             if(lat != null && lng != null){
-                db.add(City(name = name , location = LatLng(lat, lng)).toFBCity())
+                repo.add(City(name = name , location = LatLng(lat, lng)))
             }
         }
     }
@@ -77,25 +78,25 @@ class MainViewModel (private val db: FBDatabase, private val service: WeatherSer
     fun addCity(location: LatLng){
         service.getName(location.latitude, location.longitude){ name ->
             if(name != null){
-                db.add(City(name = name , location = location).toFBCity())
+                repo.add(City(name = name , location = location))
             }
         }
     }
 
-    override fun onUserLoaded(user: FBUser) { _user.value = user.toUser()}
+    override fun onUserLoaded(user: User) { _user.value = user}
     override fun onUserSignOut() { monitor.cancelAll() }
-    override fun onCityAdded(city: FBCity) {
-        _cities[city.name!!] = city.toCity()
-        monitor.updateCity(city.toCity())
+    override fun onCityAdded(city: City) {
+        _cities[city.name] = city
+        monitor.updateCity(city)
     }
-    override fun onCityUpdated(city: FBCity) {
+    override fun onCityUpdated(city: City) {
         _cities.remove(city.name)
-        _cities[city.name!!] = city.toCity()
-        monitor.updateCity(city.toCity())
+        _cities[city.name] = city
+        monitor.updateCity(city)
     }
-    override fun onCityRemoved(city: FBCity) {
+    override fun onCityRemoved(city: City) {
         _cities.remove(city.name)
-        monitor.cancelCity(city.toCity())
+        monitor.cancelCity(city)
     }
 
     fun weather(name: String) = _weather.getOrPut(name){
@@ -105,7 +106,7 @@ class MainViewModel (private val db: FBDatabase, private val service: WeatherSer
 
     private fun loadWeather(name: String){
         service.getWeather(name){
-            apiWeather -> apiWeather?.let {
+            apiWeather -> apiWeather.let {
                 _weather[name] = apiWeather.toWeather()
                 loadBitmap(name)
             }
@@ -134,7 +135,7 @@ class MainViewModel (private val db: FBDatabase, private val service: WeatherSer
     }
 
     fun update(city: City){
-        db.update(city.toFBCity())
+        repo.update(city)
     }
 }
 
@@ -143,11 +144,11 @@ class MainViewModel (private val db: FBDatabase, private val service: WeatherSer
 //    City(name = "Cidade $i", weather = "Carregando Clima", location = null)
 //}
 
-class MainViewModelFactory(private val db: FBDatabase, private val service: WeatherService, private val monitor: ForecastMonitor) :
+class MainViewModelFactory(private val repo: Repository, private val service: WeatherService, private val monitor: ForecastMonitor) :
     ViewModelProvider.Factory {
     override fun <T: ViewModel> create(modelClass: Class<T>): T{
         if(modelClass.isAssignableFrom(MainViewModel::class.java)){
-            return MainViewModel (db,service,monitor) as T
+            return MainViewModel (repo,service,monitor) as T
         }
         throw IllegalArgumentException(
             "Unknown ViewModel class."
