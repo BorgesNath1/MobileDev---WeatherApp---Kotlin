@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.util.Consumer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -74,6 +75,7 @@ class MainActivity : ComponentActivity() {
             val cityDialogViewModel : CityDialogViewModel = viewModel(factory = CityDialogViewModelFactory(weatherService))
             val monitor = remember { ForecastMonitor(this) }
             val viewModel : MainViewModel = viewModel (factory = MainViewModelFactory(repo, weatherService,monitor))
+            val user = viewModel.user.collectAsStateWithLifecycle(null).value
             DisposableEffect(Unit) {
                 val listener = Consumer<Intent> { intent ->
                     viewModel.city = intent.getStringExtra("city")
@@ -93,7 +95,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     topBar = {
                         TopAppBar(
-                            title = { Text("Bem-vindo/a, ${viewModel.user?.name ?: "Visitante!"}") },
+                            title = { Text("Bem-vindo/a, ${user?.name ?: "Visitante!"}") },
                             actions = {
                                 IconButton(
                                     onClick = { Firebase.auth.signOut() }
