@@ -78,6 +78,7 @@ fun HomePage(modifier : Modifier = Modifier,
             val forecasts = viewModel.forecast.collectAsStateWithLifecycle(emptyMap())
                 .value[viewModel.city!!]
             LaunchedEffect(viewModel.city!!) {
+                viewModel.loadWeather(viewModel.city!!) // carrega o clima atual quando aberto pela notificação
                 viewModel.loadForecast(viewModel.city!!)
             }
             Row{

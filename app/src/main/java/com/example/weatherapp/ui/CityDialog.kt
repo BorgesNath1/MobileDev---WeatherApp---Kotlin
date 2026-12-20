@@ -15,24 +15,32 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun CityDialog(
     onDismiss: () -> Unit,
     onConfirm: (city: String) -> Unit,
     viewModel: CityDialogViewModel) {
-    val cityName = remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        viewModel.reset() // limpa consulta anterior
+    }
+    // val cityName removida pois estava vazia e sobrescrevia city.name
+    val query by viewModel.query.collectAsStateWithLifecycle("")
+    val loading by viewModel.loading.collectAsStateWithLifecycle(false)
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle(emptyList())
 
     Dialog(
         onDismissRequest = {
@@ -61,31 +69,31 @@ fun CityDialog(
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(text = "Nome da cidade") },
-                    value = viewModel.query,
+                    value = query,
                     onValueChange = {
-                        viewModel.onQueryChanged(it)
+                        viewModel.changeQuery(it)
                     }
                 )
+
+                if (loading) { // adicionado para pontos de estilo
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
 
                 Spacer(modifier = Modifier.height(20.dp))
 
                 LazyColumn {
-                    items(viewModel.suggestions){ city ->
-                        if(viewModel.suggestions.isNotEmpty()){
-                            ListItem(
-                                headlineContent = { Text(city.name)},
-                                modifier = Modifier.clickable { onConfirm(city.name)}
-                            )
-                        } else {
-                            Text(text = "Não foram encontrados resultados")
-                        }
+                    items(suggestions){ city ->
+                        ListItem(
+                            headlineContent = { Text( text = city.name) },
+                            modifier = Modifier.clickable { onConfirm(city.name)}
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Button(
-                    onClick = { onConfirm(viewModel.query) },
+                    onClick = { onConfirm(query) },
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
                     Text(text = "OK")

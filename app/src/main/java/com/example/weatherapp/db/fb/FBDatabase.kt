@@ -7,6 +7,7 @@ import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 
 class FBDatabase {
 
@@ -18,7 +19,7 @@ class FBDatabase {
             if (auth.currentUser == null) return emptyFlow()
             return db.collection("users")
                 .document(auth.currentUser!!.uid)
-                .snapshots().map { it.toObject(FBUser::class.java)!! }
+                .snapshots().mapNotNull { it.toObject(FBUser::class.java) } // CORREÇÃO DE NULLPOINTER ALTERANDO - it.toObject()!! para recurso específico
         }
 
     val cities: Flow<List<FBCity>>
@@ -27,8 +28,8 @@ class FBDatabase {
             return db.collection("users")
                 .document(auth.currentUser!!.uid)
                 .collection("cities")
-                .snapshots().map {
-                        snapshot -> snapshot.toObjects(FBCity::class.java)
+                .snapshots().map { snapshot ->
+                    snapshot.toObjects(FBCity::class.java).filter { !it.name.isNullOrBlank() } // CORREÇÃO DE NULLPOINTER ALTERANDO - adicionado .filter para notnull
                 }
         }
 
@@ -51,7 +52,7 @@ class FBDatabase {
     }
 
     fun update(city: FBCity) {
-        if (auth.currentUser == null) throw RuntimeException("Not logged in!")
+        if (auth.currentUser == null || city.name == null) throw RuntimeException("Not logged in!") // modificado para igualar add() e remove()
         val uid = auth.currentUser!!.uid
         val changes = mapOf("lat" to city.lat, "lng" to city.lng,
             "monitored" to city.monitored )

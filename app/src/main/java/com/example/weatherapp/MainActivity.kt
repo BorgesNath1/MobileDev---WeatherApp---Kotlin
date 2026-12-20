@@ -77,12 +77,12 @@ class MainActivity : ComponentActivity() {
             val viewModel : MainViewModel = viewModel (factory = MainViewModelFactory(repo, weatherService,monitor))
             val user = viewModel.user.collectAsStateWithLifecycle(null).value
             DisposableEffect(Unit) {
-                val listener = Consumer<Intent> { intent ->
-                    viewModel.city = intent.getStringExtra("city")
-                    viewModel.page = Route.Home
+            val listener = Consumer<Intent> { intent ->
+                viewModel.city = intent.getStringExtra("city")
+                viewModel.page = Route.Home
                 }
-                addOnNewIntentListener(listener)
-                onDispose { removeOnNewIntentListener(listener) }
+            addOnNewIntentListener(listener)
+            onDispose { removeOnNewIntentListener(listener) }
             }
             WeatherAppTheme {
                 if (showDialog) CityDialog(
@@ -120,9 +120,6 @@ class MainActivity : ComponentActivity() {
                         if(showButton) {
                             FloatingActionButton(
                                 onClick = {
-                                    cityDialogViewModel.query = ""
-                                    //IMPLEMENTADO PARA LIMPAR O BUFFER DA LISTA DE SUGESTÕES (FORA DO ESCOPO DA PRÁTICA)
-                                    cityDialogViewModel.clearSuggestions()
                                     showDialog = true
                                 }) {
                                 Icon(
@@ -133,8 +130,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 ) { innerPadding ->
-                    Box(modifier = Modifier.padding(innerPadding)) {
-                        launcher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                    Box(
+                        modifier = Modifier.padding(innerPadding))
+                    {   // modificado para garantir que o pedido de permissão será lançado dentro do ciclo de vida corretamente
+                        LaunchedEffect(Unit) {
+                            launcher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                        }
                         MainNavHost(navController = navController,viewModel = viewModel)
                     }
                     LaunchedEffect(viewModel.page) {

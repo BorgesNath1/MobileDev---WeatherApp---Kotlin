@@ -32,7 +32,7 @@ class WeatherService (private val context: Context) {
 //    }
 
     suspend fun getName(lat: Double, lng: Double): String? = withContext(Dispatchers.IO) {
-        search("$lat,$lng")?.get(0)?.name // retorno
+        search("$lat,$lng")?.firstOrNull()?.name // retorno - codigo modificado de acordo com o get location onde também foi usado firstornull()
     }
 
     suspend fun getLocation(name: String): LatLng? = withContext(Dispatchers.IO) {

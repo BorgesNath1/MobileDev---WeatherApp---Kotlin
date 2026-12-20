@@ -8,7 +8,7 @@ class FBUser {
     var email: String? = null
 
     fun toUser() : User {
-        return User(name!!, email!!)
+        return User(name ?: "", email ?: "") // modificado para remover !!
     }
 }
 

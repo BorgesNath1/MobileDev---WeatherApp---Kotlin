@@ -11,7 +11,7 @@ class FBCity {
 
     fun toCity() : City {
         val latlng = if (lat!= null && lng != null) LatLng(lat!!, lng!!) else null
-        return City(name!!, location = latlng, monitored?:false)
+        return City(name ?: "", location = latlng, monitored ?: false) // modificado para remover !!
     }
 }
 

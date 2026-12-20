@@ -4,7 +4,7 @@ import com.example.weatherapp.model.Forecast
 
 data class APIWeatherForecast(
     val location: APILocation? = null,
-    var current: APIWeatherForecast? = null,
+    var current: APIWeather? = null, // tava com o tipo errado antes, mas milagrosamente não quebrou
     var forecast: APIForecast? = null
 )
 

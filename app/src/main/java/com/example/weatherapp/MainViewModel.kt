@@ -64,12 +64,15 @@ class MainViewModel (private val repo: Repository, private val service: WeatherS
     }
 
     fun addCity(name: String) = viewModelScope.launch(Dispatchers.IO) {
-        val location = service.getLocation(name)
-        repo.add(City(name = name, location = location))
+            val location = service.getLocation(name)
+            repo.add(City(name = name, location = location))
     }
 
     fun addCity(location: LatLng) = viewModelScope.launch(Dispatchers.IO) {
-        repo.add(City(name = service.getName(location.latitude, location.longitude)!!, location))
+            val name = service.getName(location.latitude, location.longitude) // modificado para remover !!
+            if (!name.isNullOrBlank()) {
+                repo.add(City(name = name, location = location))
+            }
     }
 
     fun loadWeather(name: String) {
@@ -122,7 +125,6 @@ class MainViewModel (private val repo: Repository, private val service: WeatherS
         }
     }
 }
-
 
 // FUNÇÃO DEPRECIADA NA ATIVIDADE DA LISTA 6 - PARTE 2 - LISTA DE CIDADES CARREGA DIRETO DO FIREBASE
 //private fun getCities() = List(20){ i ->

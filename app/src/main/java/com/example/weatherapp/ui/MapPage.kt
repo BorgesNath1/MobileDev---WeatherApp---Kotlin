@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -58,26 +59,28 @@ fun MapPage(modifier: Modifier = Modifier.Companion,
         val weatherMap = viewModel.weather
             .collectAsStateWithLifecycle(emptyMap()).value
         cities.values.forEach {
-            if (it.location != null) {
-                val weather = weatherMap[it.name] ?: Weather.LOADING
-                LaunchedEffect(it.name) {
-                    viewModel.loadWeather(it.name)
+            key(it.name) {
+                if (it.location != null) {
+                    val weather = weatherMap[it.name] ?: Weather.LOADING
+                    LaunchedEffect(it.name) {
+                        viewModel.loadWeather(it.name)
+                    }
+                    LaunchedEffect(weather) {
+                        viewModel.loadBitmap(it.name)
+                    }
+                    val image = weather.bitmap ?: getDrawable(context, R.drawable.loading)!!.toBitmap()
+                    val icon = BitmapDescriptorFactory
+                        .fromBitmap(image.scale(120, 120))
+                    val desc = if (weather == Weather.LOADING) "Carregando clima..."
+                    else weather.desc
+                    val marker = remember(it.location) { MarkerState(it.location) }
+                    Marker(
+                        state = marker,
+                        icon = icon,
+                        title = it.name,
+                        snippet = desc
+                    )
                 }
-                LaunchedEffect(weather) {
-                    viewModel.loadBitmap(it.name)
-                }
-                val image = weather.bitmap ?: getDrawable(context, R.drawable.loading)!!.toBitmap()
-                val icon = BitmapDescriptorFactory
-                    .fromBitmap(image.scale(120, 120))
-                val desc = if (weather == Weather.LOADING) "Carregando clima..."
-                else weather.desc
-                val marker = remember { MarkerState(it.location) }
-                Marker(
-                    state = marker,
-                    icon = icon,
-                    title = it.name,
-                    snippet = desc
-                )
             }
         }
     }
